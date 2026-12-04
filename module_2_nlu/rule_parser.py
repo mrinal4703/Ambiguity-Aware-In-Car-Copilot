@@ -182,12 +182,32 @@ def parse_task(raw: str) -> Task:
             cands = [_c("climate", 1.0, "explicit AC switch", on=on)]
         elif re.search(r"\b(hot|warm|stuffy|boiling|sweating|humid)\b", t):
             intent = "climate"
-            cands = [_c("climate", 0.65, "indirect: too hot", on=True, delta_c=-2.0),
-                     _c("windows", 0.35, "indirect: let air in", position=30)]
+            cands = [
+                _c(
+                    "climate",
+                    1.0,
+                    "indirect: cabin is too hot",
+                    on=True,
+                    delta_c=-2.0
+                )
+            ]
         elif re.search(r"\b(cold|freezing|chilly)\b", t):
             intent = "climate"
-            cands = [_c("climate", 0.75, "indirect: too cold", on=True, delta_c=2.0),
-                     _c("windows", 0.25, "indirect: close windows", position=0)]
+            cands = [
+                _c(
+                    "climate",
+                    1.0,
+                    "indirect: cabin is too cold",
+                    on=True,
+                    delta_c=2.0
+                ),
+                _c(
+                    "windows",
+                    1.0,
+                    "indirect: close windows",
+                    position=0
+                )
+            ]
     if not cands and re.search(r"\bwindows?\b", t):
         intent, explicit = "windows", True
         if re.search(r"\b(close|shut|roll up)\b", t):
@@ -215,11 +235,44 @@ def parse_task(raw: str) -> Task:
                  _c("navigate", 0.30, "take the fastest route", destination="@current_destination",
                     preference="fastest"),
                  _c("info_eta", 0.25, "check the arrival time")]
-    if not cands and re.search(r"\b(tired|sleepy|drowsy|exhausted|fatigued|nodding off)\b", t):
+    
+    # 6. fatigue / tiredness -----------------------------------------------
+    # Keep every candidate INSIDE this condition.
+    # These scores are NLU priors, not calibrated probabilities.
+    if not cands and re.search(
+        r"\b(tired|sleepy|drowsy|exhausted|fatigued|nodding off)\b",
+        t,
+    ):
         intent = "ambiguous_need"
-        cands = [_c("find_poi", 0.40, "find a rest stop", category="rest_area", near="@current_route"),
-                 _c("find_poi", 0.35, "find a coffee shop", category="cafe", near="@current_route"),
-                 _c("chat", 0.25, "talk to keep you alert")]
+
+        cands = [
+            _c(
+                "find_poi",
+                0.35,
+                "find a nearby rest stop",
+                category="rest_area",
+                near="@current_route",
+            ),
+            _c(
+                "find_poi",
+                0.30,
+                "find a nearby coffee shop",
+                category="cafe",
+                near="@current_route",
+            ),
+            _c(
+                "chat",
+                0.20,
+                "have a conversation with the driver",
+            ),
+            _c(
+                "unsupported",
+                0.15,
+                "check whether driver attention assistance is available",
+                feature="driver_attention_assist",
+            ),
+        ]
+
     if not cands and re.search(r"\b(take me|navigate|drive( me)?|go|head|directions|route|get me|destination|"
                                r"instead)\b", t):
         intent = "navigate"

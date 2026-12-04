@@ -16,10 +16,22 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:  # dotenv is optional for library/test use
+    pass
+
 from .rule_parser import RuleBasedParser
 from .schema import GOALS, REFERENCES, NLUResult, validate_result
 
 SYSTEM_PROMPT = """You are the NLU layer of an in-car assistant. You NEVER execute actions.
+Interpret natural language semantically, not by matching fixed keywords. Use the recent conversation
+for context, especially short replies such as yes/no. A statement expressing fatigue, sleepiness,
+difficulty staying awake, or a need to rest should rank find_poi(category=rest_area, near=@current_route)
+as the leading candidate when navigation is active. If the driver explicitly asks for coffee, rank
+a cafe instead. Negated statements such as 'I'm not tired' must NOT be interpreted as fatigue.
+Do not infer fatigue from unrelated emotional or physical statements.
 Split the driver's utterance into tasks. For each task list up to 4 candidate goals with a
 plausibility score (scores need not sum to 1). Use ONLY these goals and parameter names:
 {goals}
@@ -52,8 +64,14 @@ class LLMParser:
 
     def _groq_complete(self, system: str, user: str) -> str:
         from openai import OpenAI  # imported lazily: optional dependency
-        client = OpenAI(api_key=os.environ["GROQ_API_KEY"],
-                        base_url=os.getenv("NLU_BASE_URL", "https://api.groq.com/openai/v1"))
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY is missing. Add it to the project-root .env file.")
+        client = OpenAI(
+            api_key=api_key,
+            base_url=os.getenv("NLU_BASE_URL", "https://api.groq.com/openai/v1"),
+            timeout=float(os.getenv("NLU_TIMEOUT", "30")),
+        )
         resp = client.chat.completions.create(
             model=self.model, temperature=0, response_format={"type": "json_object"},
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
@@ -79,6 +97,13 @@ class LLMParser:
 
 
 def make_parser(prefer_llm: bool | None = None):
-    """LLM parser if a key is configured (or explicitly requested), else rules."""
-    use_llm = bool(os.getenv("GROQ_API_KEY")) if prefer_llm is None else prefer_llm
+    """Select parser from NLU_PARSER; default to LLM when a key is configured."""
+    mode = os.getenv("NLU_PARSER", "auto").strip().lower()
+    if prefer_llm is not None:
+        mode = "llm" if prefer_llm else "rules"
+    if mode == "llm":
+        return LLMParser()
+    if mode == "rules":
+        return RuleBasedParser()
+    use_llm = bool(os.getenv("GROQ_API_KEY"))
     return LLMParser() if use_llm else RuleBasedParser()

@@ -21,6 +21,7 @@ GOALS: dict[str, list[str]] = {
     "climate":        [],               # on / temperature_c / delta_c
     "windows":        ["position"],
     "media":          [],
+    "driver_assist": ["feature"],
     "video":          [],
     "reminder":       ["text"],
     "info_calendar":  [],

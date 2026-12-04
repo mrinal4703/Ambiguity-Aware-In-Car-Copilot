@@ -48,8 +48,17 @@ TOOL_SPECS: dict[str, ToolSpec] = {s.name: s for s in [
              requires_confirmation=True),
     ToolSpec(name="add_reminder", description="Create a reminder.",
              parameters={"text": "str", "time": "HH:MM"}, required=["text"]),
-    ToolSpec(name="control_ac", description="Turn AC on/off and set temperature (16-30 C).",
-             parameters={"on": "bool", "temperature_c": "float", "delta_c": "float"}),
+    ToolSpec(
+    name="control_ac",
+    description="Turn AC on/off and set temperature (16-30 C).",
+    parameters={
+        "on": "bool",
+        "temperature_c": "float",
+        "delta_c": "float"
+    },
+    safety_class=C,
+    requires_confirmation=True
+),
     ToolSpec(name="control_windows", description="Set window opening 0-100 percent.",
              parameters={"position": "int 0-100", "window": "all|front_left|front_right|rear_left|rear_right"},
              required=["position"], safety_class=X),

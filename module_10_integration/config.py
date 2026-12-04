@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import os
 
 
 @dataclass(frozen=True)
@@ -12,7 +13,7 @@ class AgentConfig:
     use_safety: bool = True         # module 9: capability + policy gate + verification
     policy: str = "evpi"            # "top" | "evpi" | "rl"
     proactivity: str = "medium"     # "low" | "medium" | "high"
-    parser: str = "rules"           # "rules" | "llm" | "auto"
+    parser: str = os.getenv("NLU_PARSER", "auto").strip().lower()  # rules | llm | auto
     question_budget: int = 3
     risk_aware: bool = True         # module 4: execute threshold and question cost depend on risk / driving load
     responder: str = "template"     # "template" | "llm" (grounded rephrasing, falls back to the template)
