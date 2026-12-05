@@ -1,0 +1,564 @@
+/* ===== Car copilot — one-screen dashboard =====
+   Palette: mist #e9eef2 · panel #ffffff · ink #12202c · slate #5b6b79
+            line #d5dde4 · teal #0e7c86 · amber #c2610c · red #b42318
+   Type: system UI stack, 13px base, tabular numbers for readouts.
+   Styling only — class names match Copilot.jsx exactly. */
+
+:root {
+  --mist: #e9eef2;
+  --panel: #ffffff;
+  --ink: #12202c;
+  --slate: #5b6b79;
+  --line: #d5dde4;
+  --teal: #0e7c86;
+  --teal-soft: #dff1f2;
+  --amber: #c2610c;
+  --amber-soft: #fdeedd;
+  --red: #b42318;
+  --red-soft: #fde8e6;
+  --green: #187a45;
+  --green-soft: #e0f3e8;
+  --radius: 10px;
+  --gap: 10px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--mist);
+  color: var(--ink);
+  font: 13px/1.4 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+/* ---------- Page grid: fills exactly one screen ---------- */
+.copilot {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--gap);
+  overflow: hidden;
+}
+
+.left,
+.right {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(18, 32, 44, 0.05);
+}
+
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.card h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.muted { color: var(--slate); font-size: 12px; margin: 0; }
+p { margin: 0 0 6px; }
+code {
+  font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--mist);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ---------- Form controls ---------- */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--slate);
+  min-width: 0;
+}
+
+select,
+input {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+select:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--teal);
+  border-radius: 7px;
+  background: var(--teal);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+button:hover:not(:disabled) { background: #0a666e; border-color: #0a666e; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- Left column ---------- */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 8px;
+  flex: none;
+}
+
+.location-controls { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.location-controls-heading h3 { margin: 0; }
+.location-controls-heading p { display: none; }
+
+.location-control-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.trip-location-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--slate);
+}
+.trip-location-summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-location-summary strong { color: var(--ink); }
+
+/* Chat takes all leftover height and scrolls internally */
+.chat {
+  flex: 1 1 0;
+  min-height: 90px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #f7f9fb;
+}
+
+.msg {
+  max-width: 88%;
+  padding: 7px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: var(--teal);
+  color: #fff;
+  border-bottom-right-radius: 3px;
+  margin-top: 4px;
+}
+
+.msg.bot {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--slate);
+  border-bottom-left-radius: 3px;
+  margin-top: 4px;
+}
+
+.msg.bot small {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--slate);
+}
+
+.msg.bot.done      { border-left-color: var(--green); }
+.msg.bot.answer    { border-left-color: var(--teal); }
+.msg.bot.question  { border-left-color: #2563eb; }
+.msg.bot.confirm   { border-left-color: var(--amber); background: var(--amber-soft); }
+.msg.bot.deferred  { border-left-color: #7c6f64; }
+.msg.bot.blocked,
+.msg.bot.refused,
+.msg.bot.failed    { border-left-color: var(--red); background: var(--red-soft); }
+
+.quick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick button:nth-child(2) { background: #fff; color: var(--ink); border-color: var(--line); }
+.quick button:nth-child(2):hover:not(:disabled) { background: var(--mist); }
+
+.composer {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.composer input { height: 36px; }
+.composer button { height: 36px; min-width: 64px; }
+
+/* Example chips: compact scrollable strip */
+.examples {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 74px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.examples button {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.examples button:hover:not(:disabled) { background: var(--teal-soft); border-color: var(--teal); }
+
+.trip { flex: none; }
+.trip .examples { max-height: none; overflow: visible; }
+
+.error {
+  flex: none;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  border: 1px solid #f4b9b3;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Right column ---------- */
+.map-context-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: var(--amber-soft);
+  border-color: #f1cfa6;
+}
+.map-context-banner strong { color: var(--amber); white-space: nowrap; }
+.map-context-banner span { flex: none; }
+.map-context-banner small {
+  flex: 1;
+  min-width: 0;
+  color: var(--slate);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-context-banner button {
+  height: 26px;
+  background: #fff;
+  color: var(--ink);
+  border-color: #e0bd92;
+}
+
+.map {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(18, 32, 44, 0.05);
+  overflow: hidden;
+  z-index: 0;
+}
+.map.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--slate);
+}
+
+.leaflet-tooltip {
+  font: 600 11.5px/1.2 "Segoe UI", system-ui, sans-serif;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(18, 32, 44, 0.15);
+}
+
+/* Three info cards in a fixed-height strip, each scrolls on its own */
+.grid2 {
+  flex: none;
+  height: clamp(190px, 28vh, 280px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.grid2 > .card { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 0;
+}
+.kv dt { color: var(--slate); font-size: 12px; }
+.kv dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* Probability bars */
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 12px;
+}
+.bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar > div { height: 7px; background: var(--mist); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--teal); border-radius: 99px; }
+.bar b { text-align: right; font-weight: 700; }
+
+/* Reasoning */
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--mist);
+  color: var(--slate);
+}
+.pill.done, .pill.answer { background: var(--green-soft); color: var(--green); }
+.pill.question           { background: #e3ecfd; color: #1d4ed8; }
+.pill.confirm            { background: var(--amber-soft); color: var(--amber); }
+.pill.blocked,
+.pill.refused,
+.pill.failed             { background: var(--red-soft); color: var(--red); }
+
+.plan { margin: 0; padding-left: 18px; }
+.plan li { margin: 2px 0; }
+.plan .pill { margin-left: 6px; }
+
+.calls { margin: 0; padding: 0; list-style: none; }
+.calls li { margin: 2px 0; }
+.calls .ok  { color: var(--green); }
+.calls .bad { color: var(--red); }
+
+/* ---------- Scrollbars ---------- */
+* { scrollbar-width: thin; scrollbar-color: #b8c3cd transparent; }
+
+/* ---------- Smaller screens: allow natural scrolling ---------- */
+@media (max-width: 980px) {
+  body { overflow: auto; }
+  .copilot { height: auto; grid-template-columns: 1fr; overflow: visible; }
+  .chat { max-height: 320px; }
+  .map { min-height: 340px; }
+  .grid2 { height: auto; grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+
+/* ===== Fixes for Vite template defaults + app header =====
+   Your screenshot shows (1) a ~46px title/tab bar above the copilot and
+   (2) Vite's default #root rules (max-width, padding, centered text).
+   Adjust --topbar if your header height differs. */
+
+:root { --topbar: 46px; }
+
+body { display: block !important; place-items: unset !important; min-width: 0 !important; margin: 0 !important; }
+
+#root {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+
+main.copilot {
+  text-align: left;
+  width: 100%;
+  height: calc(100vh - var(--topbar));
+  height: calc(100dvh - var(--topbar));
+}
+
+/* beat the template's global button/label rules */
+.copilot button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 1;
+  border-radius: 7px;
+}
+.copilot .examples button { height: 24px; padding: 0 9px; font-size: 11.5px; border-radius: 999px; }
+.copilot .map-context-banner button { height: 26px; }
+.copilot .composer button { height: 36px; }
+.copilot label { text-align: left; align-items: stretch; }
+.copilot h3, .copilot h4 { text-align: left; }
+.copilot .chat { overflow-y: auto; }
+.copilot .msg { text-align: left; }
+.copilot .msg.bot small { text-align: left; }
+
+@media (max-width: 980px) {
+  main.copilot { height: auto; }
+}
+
+
+/* ===== Bigger chat panel (left side) ===== */
+
+/* wider left column: ~40% of the screen, between 480px and 720px */
+main.copilot {
+  grid-template-columns: clamp(480px, 40%, 720px) minmax(0, 1fr);
+}
+
+/* chat gets all the spare height and larger, easier-to-read text */
+.copilot .chat {
+  flex: 1 1 0;
+  min-height: 240px;
+  padding: 14px;
+  gap: 10px;
+}
+.copilot .msg {
+  max-width: 92%;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  border-radius: 14px;
+}
+.copilot .msg.bot small { font-size: 11.5px; margin-bottom: 3px; }
+.copilot .composer input { height: 42px; font-size: 14px; }
+.copilot .composer button { height: 42px; min-width: 76px; }
+
+/* free up vertical space for the chat by tightening the rest */
+.copilot .controls,
+.copilot .location-controls { padding: 8px 10px; gap: 6px; }
+.copilot .location-controls-heading { display: none; }
+.copilot .examples { max-height: 56px; }
+.copilot .trip { padding: 8px 10px; }
+.copilot .trip h3 { display: none; }
+
+@media (max-width: 980px) {
+  main.copilot { grid-template-columns: 1fr; }
+}
+.reasoning-panel code {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  color: inherit;
+}
+/* Vehicle onboarding screen */
+
+.vehicle-setup-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--mist);
+}
+
+.vehicle-setup-card {
+  width: min(100%, 620px);
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 55px rgba(18,32,44,.10);
+}
+
+.vehicle-setup-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 34px;
+}
+
+.vehicle-setup-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vehicle-setup-card input,
+.vehicle-setup-card select {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd6df;
+  border-radius: 8px;
+}
+
+.setup-mark {
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.setup-intro {
+  color: var(--slate);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.setup-submit {
+  height: 44px;
+  border-radius: 9px;
+}
+
+.setup-error {
+  color: var(--red);
+}
+
+@media (max-width: 560px) {
+  .vehicle-setup-card {
+    padding: 23px;
+  }
+}
